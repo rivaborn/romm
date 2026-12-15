@@ -37,6 +37,7 @@ from handler.filesystem import fs_rom_handler  # noqa: E402
 from handler.filesystem.roms_handler import FSRom  # noqa: E402
 from handler.romlib_handler import meta_get, meta_put, romlib_enabled  # noqa: E402
 from handler.romlib_hashes import (  # noqa: E402
+    HASHES_COMPLETE,
     HASHES_HEADER,
     HASHES_REL_PATH,
     StoredRom,
@@ -66,9 +67,16 @@ def _rel(path: str, console: str) -> str:
     return path[len(console) + 1 :]
 
 
-async def save(console: str, lines: dict[str, list[str]]) -> None:
+async def save(
+    console: str, lines: dict[str, list[str]], complete: bool = False
+) -> None:
     body = "\n".join(
-        [HASHES_HEADER, *(line for key in sorted(lines) for line in lines[key])]
+        [
+            HASHES_HEADER,
+            *(line for key in sorted(lines) for line in lines[key]),
+            # Marks a pass over the whole console, for whatever waits to scan it.
+            *([HASHES_COMPLETE] if complete else []),
+        ]
     )
     await meta_put(console, [(HASHES_REL_PATH, (body + "\n").encode("utf-8"))])
 
@@ -154,7 +162,7 @@ async def export_console(console: str, workers: int, save_every: float) -> None:
             and await anyio.Path(LIBRARY_BASE_PATH, console, key).exists()
         ):
             lines[key] = format_stored(console, key, previous)
-    await save(console, lines)
+    await save(console, lines, complete=True)
     print(f"{console}: done, {state['done']} roms, {state['read']} read", flush=True)
 
 

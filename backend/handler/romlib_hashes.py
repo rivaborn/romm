@@ -24,6 +24,7 @@ from logger.logger import log
 from models.rom import Rom, RomFile
 
 HASHES_HEADER: Final = "#romm-hashes\t1"
+HASHES_COMPLETE: Final = "#complete"
 HASHES_REL_PATH: Final = ".meta/hashes.tsv"
 
 
