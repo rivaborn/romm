@@ -32,6 +32,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 
 from config import LIBRARY_BASE_PATH  # noqa: E402
 from config.config_manager import config_manager as cm  # noqa: E402
+import handler.database  # noqa: E402,F401  (registers every model with SQLAlchemy)
 from handler.filesystem import fs_rom_handler  # noqa: E402
 from handler.filesystem.roms_handler import FSRom  # noqa: E402
 from handler.romlib_handler import meta_get, meta_put, romlib_enabled  # noqa: E402
