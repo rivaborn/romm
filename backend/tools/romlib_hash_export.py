@@ -25,6 +25,8 @@ import os
 import sys
 import time
 
+import anyio
+
 # Allow running as `python3 tools/romlib_hash_export.py` from backend/.
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
@@ -125,37 +127,39 @@ async def export_console(console: str, workers: int, save_every: float) -> None:
                 if time.monotonic() - state["last_save"] > save_every:
                     state["last_save"] = time.monotonic()
                     state["dirty"] = False
-                    await save(console, dict(lines) | {
-                        k: format_stored(console, k, v)
-                        for k, v in stored.items()
-                        if k not in lines
-                    })
+                    await save(
+                        console,
+                        dict(lines)
+                        | {
+                            k: format_stored(console, k, v)
+                            for k, v in stored.items()
+                            if k not in lines
+                        },
+                    )
                     print(
                         f"  {console}: {state['done']}/{len(fs_roms)} "
                         f"({state['read']} read)",
                         flush=True,
                     )
 
-    results = await asyncio.gather(
-        *(one(r) for r in fs_roms), return_exceptions=True
-    )
+    results = await asyncio.gather(*(one(r) for r in fs_roms), return_exceptions=True)
     for fs_rom, result in zip(fs_roms, results, strict=True):
         if isinstance(result, BaseException):
             print(f"  failed {fs_rom['fs_path']}/{fs_rom['fs_name']}: {result}")
     # Roms gone from disk drop out of the file; failed ones keep their old lines.
     for key, previous in stored.items():
-        if key not in lines and os.path.exists(
-            os.path.join(LIBRARY_BASE_PATH, console, key)
-        ):
+        if key not in lines and await anyio.Path(
+            LIBRARY_BASE_PATH, console, key
+        ).exists():
             lines[key] = format_stored(console, key, previous)
     await save(console, lines)
-    print(
-        f"{console}: done, {state['done']} roms, {state['read']} read", flush=True
-    )
+    print(f"{console}: done, {state['done']} roms, {state['read']} read", flush=True)
 
 
 def format_stored(console: str, key: str, stored: StoredRom) -> list[str]:
-    rom = Rom(fs_name=key.rsplit("/", 1)[-1], fs_path=f"{console}/{key}".rsplit("/", 1)[0])
+    rom = Rom(
+        fs_name=key.rsplit("/", 1)[-1], fs_path=f"{console}/{key}".rsplit("/", 1)[0]
+    )
     rows = rows_from_stored(rom, console, stored) or []
     return format_rom_lines(
         console,

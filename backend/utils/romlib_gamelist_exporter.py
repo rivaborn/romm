@@ -7,12 +7,14 @@ Media that came from the repo in the first place (a gamelist `file://` cover,
 screenshot or other asset) are referenced as they are, never copied again.
 """
 
+import asyncio
 import hashlib
 import shutil
 import tempfile
 from pathlib import Path
 from xml.etree.ElementTree import Element, ParseError, SubElement
 
+import anyio
 from fastapi import Request
 
 from config import ROM_UPLOAD_TMP_BASE
@@ -43,6 +45,16 @@ def _sha256(path: Path) -> str:
         for chunk in iter(lambda: f.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def _changed_files(staging: Path, stored: dict[str, str]) -> list[tuple[str, Path]]:
+    """Staged files whose SHA-256 differs from the stored copy, as (path, file)."""
+    return [
+        (path.relative_to(staging).as_posix(), path)
+        for path in sorted(staging.rglob("*"))
+        if path.is_file()
+        and stored.get(path.relative_to(staging).as_posix()) != _sha256(path)
+    ]
 
 
 class RomlibGamelistExporter(GamelistExporter):
@@ -115,7 +127,9 @@ class RomlibGamelistExporter(GamelistExporter):
             return False
         console = fs_platform_handler.get_platform_fs_structure(platform.fs_slug)
         ROM_UPLOAD_TMP_BASE.mkdir(parents=True, exist_ok=True)
-        staging = Path(tempfile.mkdtemp(prefix="romlib-export-", dir=ROM_UPLOAD_TMP_BASE))
+        staging = Path(
+            tempfile.mkdtemp(prefix="romlib-export-", dir=ROM_UPLOAD_TMP_BASE)
+        )
         try:
             raw = await meta_get(console, GAMELIST_NAME)
             try:
@@ -131,15 +145,11 @@ class RomlibGamelistExporter(GamelistExporter):
             xml_content, count = self._build_gamelist_xml(
                 platform_id, request=None, platform_dir=staging, existing=existing
             )
-            (staging / GAMELIST_NAME).write_text(xml_content, encoding="utf-8")
-
+            await anyio.Path(staging / GAMELIST_NAME).write_text(
+                xml_content, encoding="utf-8"
+            )
             stored = await meta_list(console)
-            changed = [
-                (path.relative_to(staging).as_posix(), path)
-                for path in sorted(staging.rglob("*"))
-                if path.is_file()
-                and stored.get(path.relative_to(staging).as_posix()) != _sha256(path)
-            ]
+            changed = await asyncio.to_thread(_changed_files, staging, stored)
             if changed:
                 await meta_put(console, changed)
             log.info(
@@ -151,7 +161,7 @@ class RomlibGamelistExporter(GamelistExporter):
             log.error(f"Failed to export gamelist.xml for {console} to romlib: {e}")
             return False
         finally:
-            shutil.rmtree(staging, ignore_errors=True)
+            await asyncio.to_thread(shutil.rmtree, staging, True)
 
 
 def gamelist_exporter_for(local_export: bool) -> GamelistExporter:

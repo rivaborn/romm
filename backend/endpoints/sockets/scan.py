@@ -114,8 +114,8 @@ from tasks.tasks import TaskType, update_job_meta
 from utils import emoji
 from utils.audio_tags import remove_persisted_cover
 from utils.context import initialize_context
-from utils.romlib_gamelist_exporter import gamelist_exporter_for
 from utils.pegasus_exporter import PegasusExporter
+from utils.romlib_gamelist_exporter import gamelist_exporter_for
 
 STOP_SCAN_FLAG: Final = "scan:stop"
 

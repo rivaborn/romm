@@ -33,7 +33,6 @@ from handler.database import db_platform_handler, db_rom_handler
 from handler.filesystem import fs_platform_handler, fs_rom_handler
 from handler.redis_handler import async_cache
 from handler.rom_conversion import assert_promotable
-from handler.romlib_handler import RomlibError, romlib_enabled
 from handler.rom_upload import (
     UploadConflictException,
     UploadDestination,
@@ -46,6 +45,7 @@ from handler.rom_upload import (
     sanitize_upload_filename,
     staging_path,
 )
+from handler.romlib_handler import RomlibError, romlib_enabled
 from logger.logger import log
 from models.audit_event import AuditAction
 from models.platform import Platform

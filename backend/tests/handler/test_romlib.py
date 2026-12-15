@@ -1,8 +1,9 @@
 import os
-from typing import Any
 from pathlib import Path
+from typing import Any
 from xml.etree.ElementTree import Element
 
+import anyio
 import httpx2
 import pytest
 
@@ -175,7 +176,7 @@ class TestReadOnlyLibrary:
         ):
             with pytest.raises(LibraryManagedByRomlibException):
                 await call
-        assert Path(LIBRARY_BASE_PATH, "n64/roms/Paper Mario (USA).z64").is_file()
+        assert await anyio.Path(LIBRARY_BASE_PATH, "n64/roms/Paper Mario (USA).z64").is_file()
 
     @pytest.mark.asyncio
     async def test_reads_still_work(self):
@@ -237,7 +238,7 @@ class TestUploadForwarding:
         sent: list[tuple[Path, bytes]] = []
 
         async def fake_add(location: Path, staged: Path) -> dict[str, str]:
-            sent.append((location, staged.read_bytes()))
+            sent.append((location, await anyio.Path(staged).read_bytes()))
             return {"id": "op"}
 
         with pytest.MonkeyPatch.context() as m:
@@ -254,8 +255,8 @@ class TestUploadForwarding:
 
         assert result is None
         assert sent == [(location, b"new")]
-        assert not staged.exists()
-        assert not location.exists()
+        assert not await anyio.Path(staged).exists()
+        assert not await anyio.Path(location).exists()
 
     @pytest.mark.asyncio
     async def test_name_taken_is_a_conflict(self, tmp_path: Path):
@@ -278,7 +279,7 @@ class TestUploadForwarding:
                     ),
                     staged,
                 )
-        assert not staged.exists()
+        assert not await anyio.Path(staged).exists()
 
 
 class TestRomlibExport:

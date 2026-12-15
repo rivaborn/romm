@@ -11,7 +11,6 @@ from fastapi import Request, status
 from adapters.services.rom_converto import rom_converto_service
 from adapters.services.sigil import SigilService
 from config import (
-    ROMLIB_LIBRARY_READ_ONLY,
     DEVICE_INSTALL_ENABLED,
     DEVICE_INSTALL_EXCLUDED_PLATFORM_SLUGS,
     DISABLE_EASYRPG,
@@ -32,6 +31,7 @@ from config import (
     OIDC_ENABLED,
     OIDC_PROVIDER,
     OIDC_RP_INITIATED_LOGOUT,
+    ROMLIB_LIBRARY_READ_ONLY,
     SCHEDULED_CONVERT_IMAGES_TO_WEBP_CRON,
     SCHEDULED_RESCAN_CRON,
     SCHEDULED_UPDATE_LAUNCHBOX_METADATA_CRON,

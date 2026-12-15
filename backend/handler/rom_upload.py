@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from uuid import uuid4
 
+from anyio import Path as AsyncPath
+
 from config import ROM_UPLOAD_ASSEMBLING_EXT, ROM_UPLOAD_TMP_BASE
 from handler.database import db_rom_handler
 from handler.filesystem import fs_rom_handler
@@ -239,7 +241,7 @@ async def _send_to_romlib(location: Path, staged: Path) -> None:
             raise UploadRejectedException(exc.message) from exc
         raise
     finally:
-        staged.unlink(missing_ok=True)
+        await AsyncPath(staged).unlink(missing_ok=True)
 
 
 async def commit_upload(

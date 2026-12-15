@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, Final
 from urllib.parse import quote
 
+import anyio
 import httpx2
 
 from config import LIBRARY_BASE_PATH, ROMLIB_TOKEN, ROMLIB_URL
@@ -89,8 +90,8 @@ def sha256_file(path: Path) -> str:
 
 
 async def _file_chunks(path: Path) -> AsyncIterator[bytes]:
-    with open(path, "rb") as f:
-        while chunk := await asyncio.to_thread(f.read, UPLOAD_CHUNK_BYTES):
+    async with await anyio.open_file(path, "rb") as f:
+        while chunk := await f.read(UPLOAD_CHUNK_BYTES):
             yield chunk
 
 
@@ -108,7 +109,7 @@ async def add_game_file(location: Path, staged: Path) -> dict[str, Any]:
     """
     console, rel_path = library_path_parts(location)
     sha256 = await asyncio.to_thread(sha256_file, staged)
-    size = staged.stat().st_size
+    size = (await anyio.Path(staged).stat()).st_size
     headers = _headers(auth=True) | {
         "Content-Length": str(size),
         "Content-Type": "application/octet-stream",
@@ -177,9 +178,7 @@ async def _post_tar(console: str, members: Sequence[tuple[str, Path | bytes]]) -
     _raise_for(response)
 
 
-async def meta_put(
-    console: str, files: Sequence[tuple[str, Path | bytes]]
-) -> int:
+async def meta_put(console: str, files: Sequence[tuple[str, Path | bytes]]) -> int:
     """Store metadata files on both drives, in tar batches of about 64 MB.
 
     Args:
@@ -192,7 +191,9 @@ async def meta_put(
     batch_bytes = 0
     for rel, source in files:
         batch.append((rel, source))
-        batch_bytes += len(source) if isinstance(source, bytes) else source.stat().st_size
+        batch_bytes += (
+            len(source) if isinstance(source, bytes) else source.stat().st_size
+        )
         if batch_bytes >= META_BATCH_BYTES:
             await _post_tar(console, batch)
             batch, batch_bytes = [], 0

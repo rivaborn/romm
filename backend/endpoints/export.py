@@ -10,8 +10,8 @@ from handler.database import db_platform_handler
 from logger.formatter import BLUE
 from logger.formatter import highlight as hl
 from logger.logger import log
-from utils.romlib_gamelist_exporter import gamelist_exporter_for
 from utils.pegasus_exporter import PegasusExporter
+from utils.romlib_gamelist_exporter import gamelist_exporter_for
 from utils.router import APIRouter
 
 router = APIRouter(

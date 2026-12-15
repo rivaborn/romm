@@ -6,7 +6,6 @@ import os
 import shutil
 import tempfile
 import time
-from config import ROMLIB_LIBRARY_READ_ONLY
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Final
@@ -23,6 +22,7 @@ from adapters.services.rom_converto import (
     resolve_operation,
     rom_converto_service,
 )
+from config import ROMLIB_LIBRARY_READ_ONLY
 from config.config_manager import Config
 from config.config_manager import config_manager as cm
 from handler.database import db_platform_handler, db_rom_handler, db_snapshot_handler
