@@ -31,6 +31,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 from config import LIBRARY_BASE_PATH  # noqa: E402
 from config.config_manager import config_manager as cm  # noqa: E402
 from handler.filesystem import fs_rom_handler  # noqa: E402
+from handler.filesystem.roms_handler import FSRom  # noqa: E402
 from handler.romlib_handler import meta_get, meta_put, romlib_enabled  # noqa: E402
 from handler.romlib_hashes import (  # noqa: E402
     HASHES_HEADER,
@@ -83,11 +84,16 @@ async def export_console(console: str, workers: int, save_every: float) -> None:
     )
 
     lines: dict[str, list[str]] = {}
-    state = {"done": 0, "read": 0, "last_save": time.monotonic(), "dirty": False}
+    state: dict[str, float] = {
+        "done": 0,
+        "read": 0,
+        "last_save": time.monotonic(),
+        "dirty": False,
+    }
     sem = asyncio.Semaphore(workers)
     save_lock = asyncio.Lock()
 
-    async def one(fs_rom: dict) -> None:
+    async def one(fs_rom: FSRom) -> None:
         async with sem:
             rom = Rom(fs_name=fs_rom["fs_name"], fs_path=fs_rom["fs_path"])
             rom.platform = platform

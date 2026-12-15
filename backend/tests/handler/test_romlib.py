@@ -199,7 +199,7 @@ class TestRomlibClient:
     async def test_add_game_file_streams_to_romlib(self, tmp_path: Path):
         staged = tmp_path / "upload.bin"
         staged.write_bytes(b"rom bytes")
-        seen: dict = {}
+        seen: dict[str, object] = {}
 
         def answer(request: httpx2.Request) -> httpx2.Response:
             seen["url"] = str(request.url)
@@ -233,9 +233,9 @@ class TestRomlibClient:
 class TestUploadForwarding:
     @pytest.mark.asyncio
     async def test_platform_upload_goes_to_romlib(self, tmp_path: Path):
-        sent: list = []
+        sent: list[tuple[Path, bytes]] = []
 
-        async def fake_add(location: Path, staged: Path) -> dict:
+        async def fake_add(location: Path, staged: Path) -> dict[str, str]:
             sent.append((location, staged.read_bytes()))
             return {"id": "op"}
 
@@ -260,7 +260,7 @@ class TestUploadForwarding:
     async def test_name_taken_is_a_conflict(self, tmp_path: Path):
         from handler.rom_upload import UploadConflictException
 
-        async def taken(location: Path, staged: Path) -> dict:
+        async def taken(location: Path, staged: Path) -> dict[str, str]:
             raise romlib_handler.RomlibError(409, "exists")
 
         with pytest.MonkeyPatch.context() as m:
@@ -305,13 +305,13 @@ class TestRomlibExport:
         assets = RomlibGamelistExporter()._collect_assets(new_rom)
         assert "box2d" not in assets
 
-    def test_exported_cover_gets_a_cover_tag(self, monkeypatch):
+    def test_exported_cover_gets_a_cover_tag(self, new_rom: Rom, monkeypatch):
         exporter = RomlibGamelistExporter()
         monkeypatch.setattr(
             "utils.gamelist_exporter.GamelistExporter._create_game_element",
             lambda self, *a, **k: Element("game"),
         )
         game = exporter._create_game_element(
-            None, None, {"box2d": "./.media/covers/x.png"}, "", ""
+            new_rom, None, {"box2d": "./.media/covers/x.png"}, "", ""
         )
         assert game.findtext("cover") == "./.media/covers/x.png"

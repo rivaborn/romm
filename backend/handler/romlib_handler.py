@@ -12,7 +12,7 @@ import io
 import re
 import tarfile
 import tempfile
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from pathlib import Path
 from typing import Any, Final
 from urllib.parse import quote
@@ -123,7 +123,8 @@ async def add_game_file(location: Path, staged: Path) -> dict[str, Any]:
         )
     _raise_for(response)
     log.info(f"romlib stored {console}/{rel_path} ({size} bytes)")
-    return response.json()
+    operation: dict[str, Any] = response.json()
+    return operation
 
 
 async def meta_list(console: str) -> dict[str, str]:
@@ -152,7 +153,7 @@ async def meta_get(console: str, path: str) -> bytes | None:
     return response.content
 
 
-async def _post_tar(console: str, members: list[tuple[str, Path | bytes]]) -> None:
+async def _post_tar(console: str, members: Sequence[tuple[str, Path | bytes]]) -> None:
     with tempfile.TemporaryFile() as buf:
         with tarfile.open(fileobj=buf, mode="w") as tar:
             for rel, source in members:
@@ -176,7 +177,9 @@ async def _post_tar(console: str, members: list[tuple[str, Path | bytes]]) -> No
     _raise_for(response)
 
 
-async def meta_put(console: str, files: list[tuple[str, Path | bytes]]) -> int:
+async def meta_put(
+    console: str, files: Sequence[tuple[str, Path | bytes]]
+) -> int:
     """Store metadata files on both drives, in tar batches of about 64 MB.
 
     Args:
