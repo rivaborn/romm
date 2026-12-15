@@ -176,7 +176,9 @@ class TestReadOnlyLibrary:
         ):
             with pytest.raises(LibraryManagedByRomlibException):
                 await call
-        assert await anyio.Path(LIBRARY_BASE_PATH, "n64/roms/Paper Mario (USA).z64").is_file()
+        assert await anyio.Path(
+            LIBRARY_BASE_PATH, "n64/roms/Paper Mario (USA).z64"
+        ).is_file()
 
     @pytest.mark.asyncio
     async def test_reads_still_work(self):

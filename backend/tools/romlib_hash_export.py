@@ -148,9 +148,10 @@ async def export_console(console: str, workers: int, save_every: float) -> None:
             print(f"  failed {fs_rom['fs_path']}/{fs_rom['fs_name']}: {result}")
     # Roms gone from disk drop out of the file; failed ones keep their old lines.
     for key, previous in stored.items():
-        if key not in lines and await anyio.Path(
-            LIBRARY_BASE_PATH, console, key
-        ).exists():
+        if (
+            key not in lines
+            and await anyio.Path(LIBRARY_BASE_PATH, console, key).exists()
+        ):
             lines[key] = format_stored(console, key, previous)
     await save(console, lines)
     print(f"{console}: done, {state['done']} roms, {state['read']} read", flush=True)
