@@ -19,6 +19,7 @@ from anyio import open_file
 from starlette.datastructures import UploadFile
 
 from config.config_manager import config_manager as cm
+from exceptions.fs_exceptions import LibraryManagedByRomlibException
 from models.base import (
     compute_file_extension,
     compute_file_name_no_ext,
@@ -414,6 +415,12 @@ class FSHandler:
         self.base_path = Path(base_path).resolve()
         self._locks: dict[str, asyncio.Lock] = {}
         self._lock_mutex = asyncio.Lock()
+        # Set for handlers on a library that romlib manages (ROMLIB_LIBRARY_READ_ONLY).
+        self.read_only = False
+
+    def _ensure_writable(self) -> None:
+        if self.read_only:
+            raise LibraryManagedByRomlibException()
 
     async def _get_file_lock(self, file_path: str) -> asyncio.Lock:
         """Get or create a lock for a specific file path."""
@@ -534,6 +541,7 @@ class FSHandler:
         Creates the temp file in the same directory as the target so the
         final os.replace() occurs on the same filesystem.
         """
+        self._ensure_writable()
         fd, temp_path_str = tempfile.mkstemp(
             dir=str(target_path.parent), prefix=TEMP_FILE_PREFIX
         )
@@ -605,6 +613,7 @@ class FSHandler:
             ValueError: If path is invalid
             FileNotFoundError: If path is not a directory
         """
+        self._ensure_writable()
         target_directory = self.validate_path(path)
 
         # Async thread-safe directory creation
@@ -654,6 +663,7 @@ class FSHandler:
         Raises:
             FileNotFoundError: If path is invalid or not a directory
         """
+        self._ensure_writable()
         target_directory = self.validate_path(path)
 
         # Async thread-safe directory removal
@@ -683,6 +693,7 @@ class FSHandler:
         Returns:
             Dictionary with operation result and file info
         """
+        self._ensure_writable()
 
         original_filename = filename or getattr(file, "filename", None)
         if not original_filename:
@@ -741,6 +752,7 @@ class FSHandler:
         Raises:
             ValueError: If path or filename is invalid
         """
+        self._ensure_writable()
         if not path or not filename:
             raise ValueError("Path and filename cannot be empty")
 
@@ -836,6 +848,7 @@ class FSHandler:
             FileNotFoundError: If source file does not exist
             ValueError: If destination path is invalid
         """
+        self._ensure_writable()
         if not source_full_path or not dest_path:
             raise ValueError("Source and destination paths cannot be empty")
 
@@ -872,6 +885,7 @@ class FSHandler:
             FileNotFoundError: If source file does not exist
             ValueError: If destination path is invalid
         """
+        self._ensure_writable()
         if not source_path or not dest_path:
             raise ValueError("Source and destination paths cannot be empty")
 
@@ -918,6 +932,7 @@ class FSHandler:
             FileNotFoundError: If the source does not exist
             FileExistsError: If the destination already exists
         """
+        self._ensure_writable()
         source_full_path = self.validate_path(source_path)
         dest_full_path = self.validate_path(dest_path)
         if source_full_path == dest_full_path:
@@ -960,6 +975,7 @@ class FSHandler:
             FileNotFoundError: If the file does not exist
             FileExistsError: If another file already holds the new name
         """
+        self._ensure_writable()
         source_full_path = self.validate_path(file_path)
         dest_full_path = self.validate_path(
             str(Path(file_path).with_name(self._sanitize_filename(new_name)))
@@ -1004,6 +1020,7 @@ class FSHandler:
         Raises:
             FileNotFoundError: If file does not exist
         """
+        self._ensure_writable()
         if not file_path:
             raise ValueError("File path cannot be empty")
 

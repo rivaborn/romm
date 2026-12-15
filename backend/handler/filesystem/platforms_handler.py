@@ -1,7 +1,7 @@
 import fnmatch
 import os
 
-from config import LIBRARY_BASE_PATH
+from config import LIBRARY_BASE_PATH, ROMLIB_LIBRARY_READ_ONLY
 from config.config_manager import config_manager as cm
 from exceptions.fs_exceptions import PlatformAlreadyExistsException
 from logger.logger import log
@@ -12,6 +12,7 @@ from .base_handler import FSHandler
 class FSPlatformsHandler(FSHandler):
     def __init__(self) -> None:
         super().__init__(base_path=LIBRARY_BASE_PATH)
+        self.read_only = ROMLIB_LIBRARY_READ_ONLY
 
     def _exclude_platforms(self, platforms: list[str]) -> list[str]:
         cnfg = cm.get_config()

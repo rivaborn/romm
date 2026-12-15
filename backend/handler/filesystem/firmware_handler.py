@@ -3,7 +3,7 @@ import hashlib
 from pathlib import Path
 from typing import Any
 
-from config import LIBRARY_BASE_PATH
+from config import LIBRARY_BASE_PATH, ROMLIB_LIBRARY_READ_ONLY
 from config.config_manager import Config
 from config.config_manager import config_manager as cm
 from exceptions.fs_exceptions import FirmwareNotFoundException
@@ -40,6 +40,7 @@ def platform_firmware_dir(
 class FSFirmwareHandler(FSHandler):
     def __init__(self) -> None:
         super().__init__(base_path=LIBRARY_BASE_PATH)
+        self.read_only = ROMLIB_LIBRARY_READ_ONLY
 
     def get_firmware_fs_structure(self, fs_slug: str, slug: str | None = None) -> str:
         return resolve_firmware_dir(fs_slug, slug)

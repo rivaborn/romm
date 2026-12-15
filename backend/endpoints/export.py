@@ -10,7 +10,7 @@ from handler.database import db_platform_handler
 from logger.formatter import BLUE
 from logger.formatter import highlight as hl
 from logger.logger import log
-from utils.gamelist_exporter import GamelistExporter
+from utils.romlib_gamelist_exporter import gamelist_exporter_for
 from utils.pegasus_exporter import PegasusExporter
 from utils.router import APIRouter
 
@@ -58,7 +58,7 @@ async def export_gamelist_xml(
     _assert_platforms_exportable(request, platform_ids)
 
     try:
-        exporter = GamelistExporter(local_export=local_export)
+        exporter = gamelist_exporter_for(local_export)
         files_written = []
 
         for platform_id in platform_ids:

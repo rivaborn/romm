@@ -17,6 +17,7 @@ const defaultHeartbeat: Heartbeat = {
     VERSION: "0.0.0",
     GIT_BRANCH: null,
     SHOW_SETUP_WIZARD: false,
+    LIBRARY_READ_ONLY: false,
   },
   METADATA_SOURCES: {
     ANY_SOURCE_ENABLED: false,

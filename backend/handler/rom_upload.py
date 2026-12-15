@@ -6,13 +6,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from uuid import uuid4
 
-from config import ROM_UPLOAD_ASSEMBLING_EXT
+from config import ROM_UPLOAD_ASSEMBLING_EXT, ROM_UPLOAD_TMP_BASE
 from handler.database import db_rom_handler
 from handler.filesystem import fs_rom_handler
 from handler.filesystem.resources_handler import ALLOWED_MANUAL_EXTENSIONS
 from handler.filesystem.roms_handler import category_for_path_parts
 from handler.rom_conversion import promote_single_file_to_folder
 from handler.rom_files import refresh_rom_files
+from handler.romlib_handler import RomlibError, add_game_file, romlib_enabled
 from logger.logger import log
 from models.rom import DocSource, Rom, RomFile, RomFileCategory
 from utils.audio_tags import SOUNDTRACK_EXTENSIONS
@@ -154,7 +155,8 @@ def resolve_upload_destination(
     promoted_over_itself = (
         rom.has_simple_single_file and not folder and filename == rom.fs_name
     )
-    replaceable = overwrite and location.is_file()
+    # romlib only adds files: it never replaces one.
+    replaceable = overwrite and location.is_file() and not romlib_enabled()
     if promoted_over_itself or (location.exists() and not replaceable):
         raise UploadConflictException(
             f"File {filename} already exists in the game folder"
@@ -175,6 +177,14 @@ async def prepare_upload_destination(
     rel_dir, location = resolve_upload_destination(
         rom, folder, filename, overwrite=overwrite
     )
+    if romlib_enabled():
+        # Promoting a lone file into a folder would move it, which romlib never does.
+        if rom.has_simple_single_file:
+            raise UploadRejectedException(
+                "This game is a single file in a romlib library: files can only be "
+                "added to games stored as a folder"
+            )
+        return UploadDestination(rom=rom, rel_dir=rel_dir, location=location)
     if rom.has_simple_single_file:
         rom = await promote_single_file_to_folder(rom)
     await fs_rom_handler.make_directory(rel_dir)
@@ -183,7 +193,12 @@ async def prepare_upload_destination(
 
 def staging_path(location: Path) -> Path:
     """A private sibling of the destination, so the final move is a rename on
-    the same filesystem."""
+    the same filesystem. A romlib library is read-only, so uploads to it are
+    staged with the upload chunks instead."""
+    if romlib_enabled():
+        staging_dir = ROM_UPLOAD_TMP_BASE / "romlib-staging"
+        staging_dir.mkdir(parents=True, exist_ok=True)
+        return staging_dir / f"{uuid4().hex}.{ROM_UPLOAD_ASSEMBLING_EXT}"
     return location.with_name(
         f".{location.name}.{uuid4().hex}.{ROM_UPLOAD_ASSEMBLING_EXT}"
     )
@@ -214,6 +229,19 @@ def _move_into_place(location: Path, staged: Path, *, overwrite: bool) -> None:
         raise
 
 
+async def _send_to_romlib(location: Path, staged: Path) -> None:
+    try:
+        await add_game_file(location, staged)
+    except RomlibError as exc:
+        if exc.status_code == 409:
+            raise UploadConflictException(exc.message) from exc
+        if exc.status_code in (400, 404, 413, 422):
+            raise UploadRejectedException(exc.message) from exc
+        raise
+    finally:
+        staged.unlink(missing_ok=True)
+
+
 async def commit_upload(
     destination: UploadDestination, staged: Path, *, overwrite: bool = False
 ) -> RomFile | None:
@@ -228,7 +256,10 @@ async def commit_upload(
         UploadNotRegisteredException: The file is in place but the ROM's rows
             could not be refreshed.
     """
-    _move_into_place(destination.location, staged, overwrite=overwrite)
+    if romlib_enabled():
+        await _send_to_romlib(destination.location, staged)
+    else:
+        _move_into_place(destination.location, staged, overwrite=overwrite)
     log.info(f"Upload complete: {destination.location}")
 
     rom = destination.rom

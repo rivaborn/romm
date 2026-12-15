@@ -6,6 +6,7 @@ import os
 import shutil
 import tempfile
 import time
+from config import ROMLIB_LIBRARY_READ_ONLY
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Final
@@ -382,6 +383,9 @@ class ConvertLibraryTask(Task):
         """Convert every matched ROM on platforms that have a library format."""
         log.info(f"Starting {self.spec.title} task...")
         stats = ConvertLibraryStats()
+        if ROMLIB_LIBRARY_READ_ONLY:
+            log.warning(f"{self.spec.title} skipped: the library is managed by romlib")
+            return asdict(stats)
         if not await rom_converto_service.is_enabled():
             log.warning(
                 f"{self.spec.title} needs rom-converto; set ROM_CONVERTO_ENABLED"

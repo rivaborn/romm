@@ -23,7 +23,7 @@ from adapters.services.sigil import (
     SigilExtractionResult,
     SigilService,
 )
-from config import LIBRARY_BASE_PATH
+from config import LIBRARY_BASE_PATH, ROMLIB_LIBRARY_READ_ONLY
 from config.config_manager import (
     DEFAULT_EXCLUDED_EXTENSIONS,
     DEFAULT_EXCLUDED_FILES,
@@ -514,6 +514,7 @@ def _rom_level_identity(
 class FSRomsHandler(FSHandler):
     def __init__(self) -> None:
         super().__init__(base_path=LIBRARY_BASE_PATH)
+        self.read_only = ROMLIB_LIBRARY_READ_ONLY
 
     def get_roms_fs_structure(self, fs_slug: str) -> str:
         return cm.get_config().default_structure.games_dir(fs_slug)
@@ -848,6 +849,12 @@ class FSRomsHandler(FSHandler):
         """
         from adapters.services.rahasher import ARCADE_RA_ID, RAHasherService
         from handler.metadata import meta_ra_handler
+        from handler.romlib_handler import romlib_enabled
+        from handler.romlib_hashes import romlib_hash_store
+
+        # A new ROM in a romlib library takes the hashes computed beside the drives.
+        if existing_files is None and rom.id is None and romlib_enabled():
+            existing_files = romlib_hash_store.stored_rows(rom)
 
         # The rom's stored directory is the source of truth for its location, so
         # roms inside a nested folder (custom library structure) resolve to their

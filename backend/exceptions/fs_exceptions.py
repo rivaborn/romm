@@ -1,3 +1,5 @@
+from fastapi import HTTPException, status
+
 from logger.formatter import BLUE
 from logger.formatter import highlight as hl
 
@@ -59,3 +61,14 @@ class FirmwareNotFoundException(Exception):
 
     def __repr__(self) -> str:
         return self.message
+
+
+class LibraryManagedByRomlibException(HTTPException):
+    """A write to a library that only romlib's API may change."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="The library is managed by romlib: add games through upload, "
+            "and change or remove files with romlib",
+        )

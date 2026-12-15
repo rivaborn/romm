@@ -11,6 +11,7 @@ from fastapi import Request, status
 from adapters.services.rom_converto import rom_converto_service
 from adapters.services.sigil import SigilService
 from config import (
+    ROMLIB_LIBRARY_READ_ONLY,
     DEVICE_INSTALL_ENABLED,
     DEVICE_INSTALL_EXCLUDED_PLATFORM_SLUGS,
     DISABLE_EASYRPG,
@@ -135,6 +136,7 @@ async def heartbeat() -> HeartbeatResponse:
             "GIT_BRANCH": get_git_branch() if version == "development" else None,
             "SHOW_SETUP_WIZARD": len(db_user_handler.get_admin_users()) == 0
             and not DISABLE_SETUP_WIZARD,
+            "LIBRARY_READ_ONLY": ROMLIB_LIBRARY_READ_ONLY,
         },
         "METADATA_SOURCES": {
             "ANY_SOURCE_ENABLED": (

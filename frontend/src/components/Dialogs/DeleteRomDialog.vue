@@ -16,6 +16,7 @@ import { ROUTES } from "@/plugins/router";
 import configApi from "@/services/api/config";
 import romApi from "@/services/api/rom";
 import storeConfig from "@/stores/config";
+import storeHeartbeat from "@/stores/heartbeat";
 import storeRoms, { type SimpleRom } from "@/stores/roms";
 import type { Events } from "@/types/emitter";
 import { settleWithLimit } from "@/utils/settleWithLimit";
@@ -34,6 +35,10 @@ const romsStore = storeRoms();
 const { removeCachedRoms } = useRomSync();
 const roms = ref<SimpleRom[]>([]);
 const romsToDeleteFromFs = ref<number[]>([]);
+// A romlib library is changed through romlib, never from RomM.
+const libraryReadOnly = computed(
+  () => storeHeartbeat().value.SYSTEM.LIBRARY_READ_ONLY,
+);
 const excludeOnDelete = ref(false);
 const deleting = ref(false);
 const emitter = inject<Emitter<Events>>("emitter");
@@ -208,6 +213,7 @@ function closeDialog() {
           {{ t("rom.delete-select-instruction") }}
         </span>
         <button
+          v-if="!libraryReadOnly"
           type="button"
           class="r-del-rom__toggle-all"
           :aria-pressed="allOnFs"
@@ -260,6 +266,7 @@ function closeDialog() {
               </p>
             </div>
             <button
+              v-if="!libraryReadOnly"
               type="button"
               class="r-del-rom__fs-toggle"
               :aria-pressed="fsIds.has(rom.id)"

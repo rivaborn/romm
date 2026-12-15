@@ -30,9 +30,10 @@ from handler.auth.dependencies import (
     visible_rom_or_404,
 )
 from handler.database import db_platform_handler, db_rom_handler
-from handler.filesystem import fs_rom_handler
+from handler.filesystem import fs_platform_handler, fs_rom_handler
 from handler.redis_handler import async_cache
 from handler.rom_conversion import assert_promotable
+from handler.romlib_handler import RomlibError, romlib_enabled
 from handler.rom_upload import (
     UploadConflictException,
     UploadDestination,
@@ -185,6 +186,10 @@ async def _commit(
 ) -> RomFile | None:
     try:
         return await commit_upload(destination, staged, overwrite=overwrite)
+    except UploadRejectedException as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
+        ) from exc
     except UploadConflictException as exc:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=str(exc)
@@ -192,6 +197,11 @@ async def _commit(
     except UploadNotRegisteredException as exc:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc)
+        ) from exc
+    except RomlibError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"romlib could not store the file: {exc.message}",
         ) from exc
 
 
@@ -296,13 +306,19 @@ async def _resolve_destination(
         # Visibility can be revoked while the session is open.
         platform = _get_upload_platform(request, session["platform_id"])
         try:
-            roms_path = fs_rom_handler.get_roms_upload_path(platform.fs_slug)
+            # romlib files a new game under its letter folder itself.
+            roms_path = (
+                fs_platform_handler.get_platform_fs_structure(platform.fs_slug)
+                if romlib_enabled()
+                else fs_rom_handler.get_roms_upload_path(platform.fs_slug)
+            )
             location = fs_rom_handler.validate_path(f"{roms_path}/{filename}")
         except ValueError as exc:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
             ) from exc
-        await fs_rom_handler.make_directory(roms_path)
+        if not romlib_enabled():
+            await fs_rom_handler.make_directory(roms_path)
         return UploadDestination(rom=None, rel_dir=roms_path, location=location)
 
     rom = _get_upload_rom(request, rom_id, session["platform_id"])

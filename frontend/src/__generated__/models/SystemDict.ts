@@ -6,5 +6,6 @@ export type SystemDict = {
     VERSION: string;
     GIT_BRANCH: (string | null);
     SHOW_SETUP_WIZARD: boolean;
+    LIBRARY_READ_ONLY: boolean;
 };
 

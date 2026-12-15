@@ -42,7 +42,7 @@ from httpcore2._backends.base import (
 )
 from httpcore2._backends.sync import SyncBackend
 
-from config import HASHEOUS_API_URL, PLAYMATCH_API_URL
+from config import HASHEOUS_API_URL, PLAYMATCH_API_URL, ROMLIB_URL
 from logger.logger import log
 from utils.validation import ValidationError
 
@@ -118,7 +118,13 @@ def parse_origin(origin: str) -> tuple[str, int] | None:
 # Origins the admin explicitly configured are trusted to reach private addresses.
 # Matched by exact host and port so the exception stays as narrow as possible.
 INTERNAL_ORIGIN_ALLOWLIST: frozenset[tuple[str, int]] = frozenset(
-    pydash.compact([parse_origin(PLAYMATCH_API_URL), parse_origin(HASHEOUS_API_URL)])
+    pydash.compact(
+        [
+            parse_origin(PLAYMATCH_API_URL),
+            parse_origin(HASHEOUS_API_URL),
+            parse_origin(ROMLIB_URL) if ROMLIB_URL else None,
+        ]
+    )
 )
 
 

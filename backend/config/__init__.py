@@ -156,6 +156,13 @@ PLAYMATCH_API_URL: Final[str] = _get_env(
     "PLAYMATCH_API_URL", "https://playmatch.retrorealm.dev/api/v2"
 ).rstrip("/")
 
+# ROMLIB: the library is an external ROM repo that only romlib's API writes to
+ROMLIB_URL: Final[str] = _get_env("ROMLIB_URL", "").rstrip("/")
+ROMLIB_TOKEN: Final[str] = _get_env("ROMLIB_TOKEN", "")
+ROMLIB_LIBRARY_READ_ONLY: Final[bool] = bool(ROMLIB_URL) and safe_str_to_bool(
+    _get_env("ROMLIB_LIBRARY_READ_ONLY", "true")
+)
+
 # HASHEOUS
 HASHEOUS_API_ENABLED: Final[bool] = safe_str_to_bool(_get_env("HASHEOUS_API_ENABLED"))
 # Base URL of the Hasheous API, overridable to point at a self-hosted instance.

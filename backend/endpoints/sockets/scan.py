@@ -114,7 +114,7 @@ from tasks.tasks import TaskType, update_job_meta
 from utils import emoji
 from utils.audio_tags import remove_persisted_cover
 from utils.context import initialize_context
-from utils.gamelist_exporter import GamelistExporter
+from utils.romlib_gamelist_exporter import gamelist_exporter_for
 from utils.pegasus_exporter import PegasusExporter
 
 STOP_SCAN_FLAG: Final = "scan:stop"
@@ -1503,7 +1503,7 @@ async def scan_platforms(
         # platform already in the database, so rewriting those is wasted work.
         if config.GAMELIST_AUTO_EXPORT_ON_SCAN:
             log.info("Auto-exporting gamelist.xml for the scanned platforms...")
-            gamelist_exporter = GamelistExporter(local_export=True)
+            gamelist_exporter = gamelist_exporter_for(True)
             for platform_slug in platforms_to_scan:
                 platform = db_platforms_by_slug.get(platform_slug)
                 if platform:
