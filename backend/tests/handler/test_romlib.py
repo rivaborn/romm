@@ -1,4 +1,5 @@
 import os
+from typing import Any
 from pathlib import Path
 from xml.etree.ElementTree import Element
 
@@ -199,7 +200,7 @@ class TestRomlibClient:
     async def test_add_game_file_streams_to_romlib(self, tmp_path: Path):
         staged = tmp_path / "upload.bin"
         staged.write_bytes(b"rom bytes")
-        seen: dict[str, object] = {}
+        seen: dict[str, Any] = {}
 
         def answer(request: httpx2.Request) -> httpx2.Response:
             seen["url"] = str(request.url)
